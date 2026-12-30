@@ -88,4 +88,29 @@ if [ -f myfiles.apk ]; then
     fail "FATAL EXCEPTION in notes (myfiles phase)"
   fi
 fi
+
+echo "== PDF import test"
+python3 - <<'PYEOF'
+pdf = b"""%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
+4 0 obj<</Length 44>>stream
+BT /F1 24 Tf 72 720 Td (Samsung Notes PDF test) Tj ET
+endstream endobj
+5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
+trailer<</Root 1 0 R>>
+%%EOF"""
+open('smoke-test.pdf','wb').write(pdf)
+PYEOF
+adb push smoke-test.pdf /sdcard/Download/smoke-test.pdf
+adb shell am start -W -a android.intent.action.VIEW -d "file:///sdcard/Download/smoke-test.pdf" -t application/pdf -n $PKG/.memolist.MemoListActivity || true
+sleep 15
+adb shell pidof $PKG || fail "notes died during PDF import"
+adb exec-out screencap -p > smoke-pdf.png || true
+if adb logcat -d | grep -A5 'FATAL EXCEPTION' | grep -q "$PKG"; then
+  fail "FATAL EXCEPTION in notes (PDF import)"
+fi
+echo "PDF IMPORT SMOKE OK (alive, no FATAL; screenshot smoke-pdf.png)"
+
 echo "SMOKE OK"

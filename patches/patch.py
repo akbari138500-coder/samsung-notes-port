@@ -58,6 +58,14 @@ if AUTH not in s:
                   '"com.samsung.android.app.notes.port.PortProvider" '
                   f'android:authorities="{AUTH}" '
                   'android:exported="false"/>\n    </application>', 1)
+
+# FGS types: CollectService/NotesWordDocumentService crashed with
+# MissingForegroundServiceTypeException on targetSdk 37 analysis.
+for svc in ('com.samsung.android.support.senl.nt.document.operation.collector.CollectService',
+            'com.samsung.android.support.senl.nt.document.core.service.NotesWordDocumentService',
+            'androidx.work.impl.foreground.SystemForegroundService'):
+    s = re.sub(r'(<service(?![^>]*foregroundServiceType)[^>]*android:name="' + re.escape(svc) + r'")',
+               r'\1 android:foregroundServiceType="dataSync"', s)
 print('manifest patched; sharedUserId left:', 'sharedUserId' in s)
 open(manifest, 'w').write(s)
 
