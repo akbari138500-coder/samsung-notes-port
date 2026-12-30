@@ -1,0 +1,9 @@
+work/
+*.apk
+*.jks
+decoded/
+stubs/
+source.txt
+cert.txt
+smoke-*.png
+ui-*.xml
