@@ -104,7 +104,44 @@ trailer<</Root 1 0 R>>
 open('smoke-test.pdf','wb').write(pdf)
 PYEOF
 adb push smoke-test.pdf /sdcard/Download/smoke-test.pdf
-adb shell am start -W -a android.intent.action.VIEW -d "file:///sdcard/Download/smoke-test.pdf" -t application/pdf -n $PKG/.memolist.MemoListActivity || true
+adb shell am start -W -n "$ACT" || true
+sleep 5
+# tap PDF+ import icon (top-right, from smoke screenshot ~985,910 on 1080x2400)
+adb shell input tap 985 910
+sleep 5
+adb exec-out screencap -p > smoke-pdf-picker.png || true
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+adb pull /sdcard/ui.xml ui-pdf.xml >/dev/null 2>&1 || true
+grep -oE 'text="[^"]+"' ui-pdf.xml 2>/dev/null | head -40 || true
+python3 - <<'PYEOF2'
+import re, subprocess
+try: xml=open('ui-pdf.xml').read()
+except Exception: xml=''
+tapped=False
+for m in re.finditer(r'<node[^>]*>', xml):
+    node=m.group(0)
+    if 'smoke-test' in node or 'Download' in node:
+        b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',node)
+        if b:
+            x1,y1,x2,y2=map(int,b.groups()); print('tapping',node[:120]); subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)]); tapped=True; break
+print('picker tapped:',tapped)
+PYEOF2
+sleep 8
+adb exec-out screencap -p > smoke-pdf-picker2.png || true
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+adb pull /sdcard/ui.xml ui-pdf2.xml >/dev/null 2>&1 || true
+grep -oE 'text="[^"]+"' ui-pdf2.xml 2>/dev/null | head -40 || true
+python3 - <<'PYEOF3'
+import re, subprocess
+try: xml=open('ui-pdf2.xml').read()
+except Exception: xml=''
+for m in re.finditer(r'<node[^>]*>', xml):
+    node=m.group(0)
+    if 'smoke-test' in node:
+        b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',node)
+        if b:
+            x1,y1,x2,y2=map(int,b.groups()); print('tapping file'); subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)]); break
+PYEOF3
 sleep 15
 adb shell pidof $PKG || fail "notes died during PDF import"
 adb exec-out screencap -p > smoke-pdf.png || true

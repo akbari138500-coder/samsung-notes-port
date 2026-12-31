@@ -83,5 +83,6 @@ jobs:
             notes-port.apk
             source.txt
             smoke-*.png
+            ui-pdf*.xml
             ui-1.xml
           if-no-files-found: warn
