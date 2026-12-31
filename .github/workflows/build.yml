@@ -59,6 +59,11 @@ jobs:
           gh release download smoke-fixtures -p 'gallery.apk' -p 'myfiles.apk' || \
             echo "fixtures missing; smoke will run Notes-only"
           ls -lh *.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Emulator smoke (API 35 google_apis, ARM translation)
         uses: reactivecircus/android-emulator-runner@v2
         with:
